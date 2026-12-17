@@ -25,6 +25,12 @@ export function disposeCanvasLiveController(uid: string): void {
     liveControllers.delete(uid);
 }
 
+export function disposeDetachedCanvasControllers(): void {
+    for (const controller of liveControllers.values()) {
+        if (!controller.canvas.isConnected) controller.dispose();
+    }
+}
+
 export function unregisterCanvasLiveController(uid: string, canvas: HTMLCanvasElement): void {
     if (liveControllers.get(uid)?.canvas !== canvas) return;
     liveControllers.delete(uid);

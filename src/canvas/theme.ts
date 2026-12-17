@@ -403,11 +403,20 @@ canvas.lia-canvas-freeze-preview{
   margin: 0;
   user-select: none;
   touch-action: none;
-  opacity: 0;
 }
 
-.lia-resize-corner[data-corner="br"]{ right: 0; cursor: nwse-resize; }
-.lia-resize-corner[data-corner="bl"]{ left: 0; cursor: nesw-resize; }
+.lia-resize-corner[data-corner="br"]{
+  right: 0;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border-right: 5px solid var(--canvas-accent);
+  border-bottom: 5px solid var(--canvas-accent);
+  border-radius: 0 0 11px 0;
+  cursor: nwse-resize;
+}
+
+.lia-resize-corner[data-corner="bl"]{ left: 0; cursor: nesw-resize; opacity: 0; }
 
 .lia-rect-action{
   position: absolute;
@@ -1989,12 +1998,15 @@ export function getAccentColor(doc?: Document): string | null {
 }
 
 export function getThemeDocument(): Document {
+    // The preview toolbar can host a complete LiaScript course in an iframe.
+    if (window.parent === window || document.querySelector('.lia-slide__content, .lia-btn')) {
+        return document;
+    }
     try {
-        if (window.parent && window.parent !== window && window.parent.document) {
-            return window.parent.document;
-        }
-    } catch (_) { }
-    return document;
+        return window.parent.document;
+    } catch (_) {
+        return document;
+    }
 }
 
 let applyingThemeVars = false;

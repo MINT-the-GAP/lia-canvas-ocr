@@ -102,8 +102,8 @@ the project.
 ## `@canvas`
 
           --{{0}}--
-Place `@canvas` directly below any answer field. A small pen icon will appear
-next to the field. Clicking it opens the drawing canvas. The student draws
+Place `@canvas` on the same line as the answer field to show the pen icon
+next to it. Clicking the pen opens the drawing canvas. The student draws
 their answer and uses the "Submit as Solution" tool to draw a rectangle around
 it. The recognized result is applied directly to the input field.
 Plain integer fractions such as `5/7` keep their original answer value but are
@@ -126,24 +126,16 @@ In that revision, the quiz macro's `inputClean` still rewrites commas in the
 converted vector, which can affect comparisons of fractions and decimals.
 
 ``` markdown
-__$a)\;\;$__ $10 + 5 =$ [[ 15 ]]
+__$a)\;\;$__ $10 + 5 =$ [[ 15 ]] @canvas
 
-@canvas
-
-__$b)\;\;$__ $50 + 30 =$ [[ 80 ]]
-
-@canvas
+__$b)\;\;$__ $50 + 30 =$ [[ 80 ]] @canvas
 ```
 
 ---
 
-__$a)\;\;$__ $10 + 5 =$ [[ 15 ]]
+__$a)\;\;$__ $10 + 5 =$ [[ 15 ]] @canvas
 
-@canvas
-
-__$b)\;\;$__ $50 + 30 =$ [[ 80 ]]
-
-@canvas
+__$b)\;\;$__ $50 + 30 =$ [[ 80 ]] @canvas
 
 ## `@BerechneOCR(task[, options])`
 

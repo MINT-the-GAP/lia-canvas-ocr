@@ -5912,7 +5912,6 @@ function setupCanvas(canvas: HTMLCanvasElement): void {
     function liveOperation(operation: string, active: boolean): void {
         if (!cleanedUp) setCanvasLiveOperation(uid, operation, active);
     }
-    let teardownObs: MutationObserver | null = null;
     function cleanup(): void {
         if (cleanedUp) return;
         cleanedUp = true;
@@ -5955,17 +5954,7 @@ function setupCanvas(canvas: HTMLCanvasElement): void {
         window.removeEventListener('pointercancel', onLiveControlsEnd);
         window.removeEventListener('keyup', onLiveControlsEnd);
         window.removeEventListener('blur', onLiveBlur);
-        if (teardownObs) {
-            teardownObs.disconnect();
-            teardownObs = null;
-        }
     }
-
-    const teardownRoot = canvasPair?.parentElement || wrap.parentElement || document.body;
-    teardownObs = new MutationObserver(() => {
-        if (!wrap.isConnected) cleanup();
-    });
-    teardownObs.observe(teardownRoot, { childList: true });
 
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 

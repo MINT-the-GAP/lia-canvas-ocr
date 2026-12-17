@@ -121,6 +121,50 @@ async function stroke(page: Page, index = 0, x = 70, y = 70): Promise<void> {
 }
 
 for (const browserType of projects) {
+  test(`${browserType.name()}: an embedded course uses its own theme and can reopen Canvas after a live reload`,
+    async () => {
+      const browser = await browserType.launch({ headless: true });
+      try {
+        const page = await browser.newPage();
+        page.setDefaultTimeout(5000);
+        const bundle = await readFile(new URL('../../dist/index.js', import.meta.url), 'utf8');
+        await page.route('https://preview.invalid/view', route => route.fulfill({
+          contentType: 'text/html',
+          body: '<body style="background:white"><iframe name="course" src="/course"></iframe></body>',
+        }));
+        await page.route('https://preview.invalid/course', route => route.fulfill({
+          contentType: 'text/html',
+          body: `<style>body { background: #323232 } .lia-btn { background: #147375 }</style>
+            <main class="lia-slide__content">
+              <input class="lia-quiz__input">
+              <span class="lia-canvas-pair">
+                <button class="lia-canvas-launch">Canvas</button>
+                <span class="lia-canvas-mount" data-open="0" data-uid="embedded"></span>
+              </span>
+            </main>`,
+        }));
+        await page.goto('https://preview.invalid/view');
+        const course = page.frame({ name: 'course' });
+        assert.ok(course);
+        const launcher = course.locator('.lia-canvas-launch');
+        const canvas = course.locator('canvas.lia-draw[data-ready="1"]');
+        await course.addScriptTag({ content: bundle });
+        await launcher.click();
+        await canvas.waitFor({ state: 'visible' });
+        assert.deepEqual(await course.evaluate(() => {
+          const style = document.documentElement.style;
+          return [style.getPropertyValue('--canvas-accent'), style.getPropertyValue('--canvas-pen')];
+        }), ['rgb(20, 115, 117)', '#fff']);
+
+        await course.goto(course.url());
+        await course.addScriptTag({ content: bundle });
+        await launcher.click();
+        await canvas.waitFor({ state: 'visible' });
+        await course.evaluate(() => { document.body.style.backgroundColor = 'white'; });
+        await course.waitForFunction(() => document.documentElement.style.getPropertyValue('--canvas-pen') === '#000');
+      } finally { await browser.close(); }
+    });
+
   test(`${browserType.name()}: live revisions cover drawing, erasing, history, view, resize and multiple canvases`,
     { timeout: 60_000 }, async t => {
       const { browser, page, errors } = await setup(browserType);
@@ -231,6 +275,16 @@ for (const browserType of projects) {
         await page.keyboard.press('Escape');
         const height = state.canvasH;
         const handle = page.locator('#pair-0 .lia-resize-corner[data-corner="br"]');
+        const marker = await handle.evaluate(element => {
+          const style = getComputedStyle(element);
+          return {
+            opacity: style.opacity,
+            bottom: style.borderBottomWidth,
+            right: style.borderRightWidth,
+          };
+        });
+        assert.ok(Number(marker.opacity) > 0, 'resize marker must be visible');
+        assert.ok(parseFloat(marker.bottom) > 0 && parseFloat(marker.right) > 0, 'resize marker must show both strokes');
         const box = await handle.boundingBox();
         assert.ok(box);
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

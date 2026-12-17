@@ -2,7 +2,6 @@ import { calculationContextError } from './math/calculation-context';
 import { generateContextualExpectedCalculation } from './math/function-calculation-path';
 import { parseCalculationOptions } from './lia/calculation-options';
 import type { TransitionValidationOptions } from './math/equivalence';
-import { getRootWindow } from './root-window';
 export { getRootWindow } from './root-window';
 // Boot module: registry, theme sync, OCR bar, engine, canvas init.
 
@@ -43,6 +42,7 @@ import { createProfiledFormulaOcrEngine } from './ocr/formulanet-profiled-engine
 import type { FormulaOcrProfileId } from './ocr/formulanet-profiles';
 import { applyThemeVars, getThemeDocument } from './canvas/theme';
 import { ensureCanvasFreezeApi } from './canvas/freeze';
+import { disposeDetachedCanvasControllers } from './canvas/store';
 import { initAll, canvasMarkup } from './canvas/index';
 import { liaT } from './lia/i18n';
 import { validateCalculationPathSubmission as validateCalculationSubmission } from './math/calculation-path';
@@ -265,30 +265,20 @@ LIA.checkCalculationAnswer = (
 };
 
 // ---------------------------------------------------------------------------
-// Single registry — guards against double-init across iframes
-// ---------------------------------------------------------------------------
-
-const ROOT = getRootWindow() as any;
-const REGKEY = '__LIA_CANVAS_OCR_REG_V1__';
-ROOT[REGKEY] = ROOT[REGKEY] || { inited: {} };
-
-const DOC_ID = document.baseURI || location.href;
-if (!ROOT[REGKEY].inited[DOC_ID]) {
-  ROOT[REGKEY].inited[DOC_ID] = true;
-  boot();
-}
-
-// ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
 
+boot();
+
 function boot(): void {
+  // A live preview can reload a course at the same URL inside a persistent frame.
+  // Only repeated script loads in this window share listeners and observers.
+  if (LIA.canvasBoot || LIA.discoveryBoot) return;
   if (document.querySelector(CANVAS_PAIR_SELECTOR)) {
     startCanvasRuntime();
     return;
   }
 
-  if (LIA.discoveryBoot) return;
   LIA.discoveryBoot = true;
 
   const root = document.body || document.documentElement;
@@ -348,6 +338,10 @@ function observeRuntimeCanvasPairs(): void {
   if (!root) return;
 
   const observer = new MutationObserver(records => {
+    // LiaScript can replace an entire slide without mutating the canvas parent.
+    if (records.some(record => record.removedNodes.length > 0)) {
+      disposeDetachedCanvasControllers();
+    }
     for (const record of records) {
       for (const node of Array.from(record.addedNodes)) {
         if (!nodeContainsCanvasPair(node)) continue;
